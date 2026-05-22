@@ -1,0 +1,25 @@
+{
+  "name": "cgvyapam-exam-prep",
+  "version": "1.0.0",
+  "description": "Advanced exam preparation platform for CG Vyapam Sub Auditor 2026",
+  "main": "index.html",
+  "scripts": {
+    "dev": "python -m http.server 8000",
+    "start": "python -m http.server 8000"
+  },
+  "keywords": [
+    "CG Vyapam",
+    "Sub Auditor",
+    "Exam Preparation",
+    "Cooperative",
+    "COSA26",
+    "Accounting",
+    "Auditing"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_USERNAME/cgvyapam-exam-prep"
+  }
+}

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CG Vyapam Performance Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #0f766e;
+            --accent: #f59e0b;
+            --danger: #dc2626;
+            --success: #16a34a;
+            --warning: #f97316;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1f3a 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(120deg, var(--accent), #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.1);
+        }
+
+        .card h2 {
+            color: var(--accent);
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: rgba(100, 116, 139, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent);
+            text-align: center;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .subject-card {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3), rgba(15, 118, 110, 0.3));
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .subject-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .subject-name {
+            font-weight: bold;
+            font-size: 1.05em;
+        }
+
+        .subject-score {
+            background: var(--primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--warning));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .subject-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(120deg, var(--accent), var(--warning));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .recommendations {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 4px solid var(--success);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .recommendations h3 {
+            color: var(--success);
+            margin-bottom: 10px;
+        }
+
+        .recommendations ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .recommendations li {
+            padding: 6px 0;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .recommendations li:before {
+            content: "✓ ";
+            color: var(--success);
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .input-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 1em;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 12px;
+            max-width: 500px;
+            border: 1px solid var(--border);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .close-btn {
+            float: right;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .strength-weakness {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .strength-box {
+            background: rgba(22, 163, 74, 0.1);
+            border-left: 4px solid var(--success);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .weakness-box {
+            background: rgba(220, 38, 38, 0.1);
+            border-left: 4px solid var(--danger);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .strength-box h3, .weakness-box h3 {
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .strength-box h3 {
+            color: var(--success);
+        }
+
+        .weakness-box h3 {
+            color: var(--danger);
+        }
+
+        .strength-box ul, .weakness-box ul {
+            list-style: none;
+            padding: 0;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        .strength-box li:before {
+            content: "✓ ";
+            color: var(--success);
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .weakness-box li:before {
+            content: "✗ ";
+            color: var(--danger);
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-table th {
+            background: rgba(100, 116, 139, 0.1);
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .comparison-table tr:hover {
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 CG Vyapam Performance Tracker</h1>
+            <p style="color: var(--text-secondary);">Advanced Analytics & Improvement Guidance</p>
+        </div>
+
+        <div class="input-section">
+            <h2 style="margin-bottom: 20px; color: var(--accent);">Log Your Performance</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Accounting (out of 35)</label>
+                    <input type="number" id="accounting" min="0" max="35" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Auditing (out of 35)</label>
+                    <input type="number" id="auditing" min="0" max="35" placeholder="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Management (out of 15)</label>
+                    <input type="number" id="management" min="0" max="15" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Economics (out of 15)</label>
+                    <input type="number" id="economics" min="0" max="15" placeholder="0">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="analyzePerformance()" style="width: 100%; margin-top: 15px;">Analyze Performance</button>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>📈 Overall Performance</h2>
+                <div class="chart-container">
+                    <canvas id="overallChart"></canvas>
+                </div>
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Total Score</div>
+                        <div class="stat-value" id="totalScore">0/100</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Percentage</div>
+                        <div class="stat-value" id="percentage">0%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Status</div>
+                        <div class="stat-value" id="status" style="color: var(--warning);">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Subject Performance</h2>
+                <div class="chart-container">
+                    <canvas id="subjectChart"></canvas>
+                </div>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Score</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Accounting</td>
+                            <td id="acc-score">0/35</td>
+                            <td id="acc-pct">0%</td>
+                        </tr>
+                        <tr>
+                            <td>Auditing</td>
+                            <td id="aud-score">0/35</td>
+                            <td id="aud-pct">0%</td>
+                        </tr>
+                        <tr>
+                            <td>Management</td>
+                            <td id="mgmt-score">0/15</td>
+                            <td id="mgmt-pct">0%</td>
+                        </tr>
+                        <tr>
+                            <td>Economics</td>
+                            <td id="econ-score">0/15</td>
+                            <td id="econ-pct">0%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 30px;">
+            <h2>🎯 Subject-Wise Breakdown</h2>
+            <div id="subjectBreakdown"></div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>💪 Your Strengths</h2>
+                <div id="strengthsList"></div>
+            </div>
+
+            <div class="card">
+                <h2>⚠️ Areas to Improve</h2>
+                <div id="weaknessList"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Personalized Recommendations</h2>
+            <div id="recommendations"></div>
+        </div>
+
+        <div class="card">
+            <h2>🎓 Study Plan</h2>
+            <div id="studyPlan"></div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+
+        function analyzePerformance() {
+            const accounting = parseInt(document.getElementById('accounting').value) || 0;
+            const auditing = parseInt(document.getElementById('auditing').value) || 0;
+            const management = parseInt(document.getElementById('management').value) || 0;
+            const economics = parseInt(document.getElementById('economics').value) || 0;
+
+            const totalScore = accounting + auditing + management + economics;
+            const percentage = (totalScore / 100) * 100;
+
+            // Update summary
+            document.getElementById('totalScore').textContent = `${totalScore}/100`;
+            document.getElementById('percentage').textContent = `${percentage.toFixed(1)}%`;
+
+            let status = '';
+            let statusColor = '';
+            if (percentage >= 80) {
+                status = '🟢 Excellent';
+                statusColor = 'var(--success)';
+            } else if (percentage >= 70) {
+                status = '🟡 Good';
+                statusColor = 'var(--warning)';
+            } else if (percentage >= 60) {
+                status = '🟠 Satisfactory';
+                statusColor = 'var(--accent)';
+            } else {
+                status = '🔴 Needs Work';
+                statusColor = 'var(--danger)';
+            }
+
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = status;
+            statusEl.style.color = statusColor;
+
+            // Update subject scores
+            document.getElementById('acc-score').textContent = `${accounting}/35`;
+            document.getElementById('acc-pct').textContent = `${((accounting/35)*100).toFixed(1)}%`;
+            document.getElementById('aud-score').textContent = `${auditing}/35`;
+            document.getElementById('aud-pct').textContent = `${((auditing/35)*100).toFixed(1)}%`;
+            document.getElementById('mgmt-score').textContent = `${management}/15`;
+            document.getElementById('mgmt-pct').textContent = `${((management/15)*100).toFixed(1)}%`;
+            document.getElementById('econ-score').textContent = `${economics}/15`;
+            document.getElementById('econ-pct').textContent = `${((economics/15)*100).toFixed(1)}%`;
+
+            // Update charts
+            updateOverallChart(totalScore, percentage);
+            updateSubjectChart(accounting, auditing, management, economics);
+
+            // Subject breakdown
+            updateSubjectBreakdown(accounting, auditing, management, economics);
+
+            // Strengths and weaknesses
+            updateStrengthsWeaknesses(accounting, auditing, management, economics);
+
+            // Recommendations
+            updateRecommendations(accounting, auditing, management, economics, percentage);
+
+            // Study plan
+            updateStudyPlan(accounting, auditing, management, economics, percentage);
+        }
+
+        function updateOverallChart(totalScore, percentage) {
+            const ctx = document.getElementById('overallChart').getContext('2d');
+            
+            if (charts.overall) charts.overall.destroy();
+            
+            charts.overall = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Scored', 'Remaining'],
+                    datasets: [{
+                        data: [totalScore, 100 - totalScore],
+                        backgroundColor: [
+                            'rgba(245, 158, 11, 0.6)',
+                            'rgba(100, 116, 139, 0.2)'
+                        ],
+                        borderColor: ['var(--accent)', 'var(--border)'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateSubjectChart(accounting, auditing, management, economics) {
+            const ctx = document.getElementById('subjectChart').getContext('2d');
+            
+            if (charts.subject) charts.subject.destroy();
+            
+            const subjects = ['Accounting', 'Auditing', 'Management', 'Economics'];
+            const scores = [accounting, auditing, management, economics];
+            const maxScores = [35, 35, 15, 15];
+            const percentages = scores.map((s, i) => (s / maxScores[i]) * 100);
+
+            charts.subject = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: subjects,
+                    datasets: [{
+                        label: 'Score %',
+                        data: percentages,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.6)',
+                            'rgba(16, 185, 129, 0.6)',
+                            'rgba(245, 158, 11, 0.6)',
+                            'rgba(236, 72, 153, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgb(59, 130, 246)',
+                            'rgb(16, 185, 129)',
+                            'rgb(245, 158, 11)',
+                            'rgb(236, 72, 153)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { color: 'var(--text-secondary)' },
+                            grid: { color: 'var(--border)' }
+                        },
+                        y: {
+                            ticks: { color: 'var(--text-secondary)' },
+                            grid: { color: 'var(--border)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateSubjectBreakdown(accounting, auditing, management, economics) {
+            const subjects = [
+                { name: 'Accounting', score: accounting, max: 35 },
+                { name: 'Auditing', score: auditing, max: 35 },
+                { name: 'Management', score: management, max: 15 },
+                { name: 'Economics', score: economics, max: 15 }
+            ];
+
+            let html = '';
+            subjects.forEach(subj => {
+                const pct = (subj.score / subj.max) * 100;
+                html += `
+                    <div class="subject-card">
+                        <div class="subject-header">
+                            <span class="subject-name">${subj.name}</span>
+                            <span class="subject-score">${subj.score}/${subj.max} (${pct.toFixed(1)}%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${Math.min(pct, 100)}%"></div>
+                        </div>
+                        <div class="subject-info">
+                            <span>Score: ${subj.score}/${subj.max}</span>
+                            <span>${pct >= 70 ? '✓ Strong' : pct >= 50 ? '⚠ Average' : '✗ Weak'}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('subjectBreakdown').innerHTML = html;
+        }
+
+        function updateStrengthsWeaknesses(accounting, auditing, management, economics) {
+            const scores = [
+                { name: 'Accounting', score: accounting, max: 35 },
+                { name: 'Auditing', score: auditing, max: 35 },
+                { name: 'Management', score: management, max: 15 },
+                { name: 'Economics', score: economics, max: 15 }
+            ];
+
+            const sorted = [...scores].sort((a, b) => (b.score / b.max) - (a.score / a.max));
+
+            let strengthsHtml = '<ul>';
+            sorted.slice(0, 2).forEach(s => {
+                const pct = ((s.score / s.max) * 100).toFixed(1);
+                strengthsHtml += `<li><strong>${s.name}</strong> - ${pct}% (${s.score}/${s.max})</li>`;
+            });
+            strengthsHtml += '</ul>';
+
+            let weaknessesHtml = '<ul>';
+            sorted.slice(-2).forEach(s => {
+                const pct = ((s.score / s.max) * 100).toFixed(1);
+                weaknessesHtml += `<li><strong>${s.name}</strong> - ${pct}% (${s.score}/${s.max})</li>`;
+            });
+            weaknessesHtml += '</ul>';
+
+            document.getElementById('strengthsList').innerHTML = strengthsHtml;
+            document.getElementById('weaknessList').innerHTML = weaknessesHtml;
+        }
+
+        function updateRecommendations(accounting, auditing, management, economics, percentage) {
+            let recommendations = '<div class="recommendations"><h3>📌 Key Focus Areas</h3><ul>';
+
+            // Accounting
+            if (accounting < 25) {
+                recommendations += '<li><strong>Accounting:</strong> Review IND-AS 2 (Inventory), IND-AS 16 (Depreciation), and consolidation accounting. Practice ratio calculations daily.</li>';
+            }
+
+            // Auditing
+            if (auditing < 25) {
+                recommendations += '<li><strong>Auditing:</strong> Focus on SA 320 (Materiality), SA 330 (Substantive Procedures), and SA 240 (Fraud). Practice case-based scenarios.</li>';
+            }
+
+            // Management
+            if (management < 10) {
+                recommendations += '<li><strong>Management:</strong> Study Chhattisgarh Cooperative Society Act 1960, Porter\'s Five Forces, and SWOT analysis for cooperatives.</li>';
+            }
+
+            // Economics
+            if (economics < 10) {
+                recommendations += '<li><strong>Economics:</strong> Master elasticity calculations, market structures, and cooperative economics. Work on numerical problems.</li>';
+            }
+
+            // Overall
+            if (percentage < 60) {
+                recommendations += '<li><strong>Overall:</strong> Allocate more time to weak subjects. Create topic-wise revision notes. Take 2-3 full-length mock tests weekly.</li>';
+            }
+
+            recommendations += '</ul></div>';
+            document.getElementById('recommendations').innerHTML = recommendations;
+        }
+
+        function updateStudyPlan(accounting, auditing, management, economics, percentage) {
+            let plan = '<div style="background: rgba(245, 158, 11, 0.1); padding: 15px; border-radius: 8px;">';
+
+            plan += '<h3 style="color: var(--accent); margin-bottom: 15px;">Weekly Focus Strategy</h3>';
+
+            const scores = [
+                { name: 'Accounting', score: accounting, max: 35, weakTopics: 'IND-AS 2, 16, 36, 37 | Consolidation' },
+                { name: 'Auditing', score: auditing, max: 35, weakTopics: 'Materiality | Risk Assessment | Evidence' },
+                { name: 'Management', score: management, max: 15, weakTopics: 'Coop Act | Strategic Planning' },
+                { name: 'Economics', score: economics, max: 15, weakTopics: 'Elasticity | Market Structures' }
+            ];
+
+            const sorted = [...scores].sort((a, b) => (b.score / b.max) - (a.score / a.max));
+
+            plan += '<ol style="color: var(--text-secondary); line-height: 1.8;">';
+            
+            sorted.forEach((subject, index) => {
+                const pct = ((subject.score / subject.max) * 100).toFixed(0);
+                const priority = index < 2 ? '(⭐⭐⭐ HIGH)' : '(⭐ LOW)';
+                plan += `
+                    <li><strong>${subject.name} ${priority}</strong> - ${pct}% coverage
+                        <br/>Focus: ${subject.weakTopics}
+                        <br/>Daily: 1 hour for weak areas | Practice: 20 questions daily
+                    </li>
+                `;
+            });
+
+            plan += '</ol>';
+
+            if (percentage < 70) {
+                plan += `
+                    <div style="background: rgba(220, 38, 38, 0.1); border-left: 4px solid var(--danger); padding: 12px; margin-top: 15px; border-radius: 4px;">
+                        <strong style="color: var(--danger);">🔴 Intensive Prep Required</strong>
+                        <p style="margin-top: 8px; color: var(--text-secondary); font-size: 0.9em;">
+                            Time to exam: Plan for 4-6 weeks intensive study<br/>
+                            Mock tests: Take 2 per week<br/>
+                            Weak area daily hours: 2-3 hours
+                        </p>
+                    </div>
+                `;
+            } else if (percentage < 80) {
+                plan += `
+                    <div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--accent); padding: 12px; margin-top: 15px; border-radius: 4px;">
+                        <strong style="color: var(--accent);">🟡 Targeted Improvement</strong>
+                        <p style="margin-top: 8px; color: var(--text-secondary); font-size: 0.9em;">
+                            Time to exam: 2-3 weeks focused prep<br/>
+                            Mock tests: 1 per week<br/>
+                            Weak area daily hours: 1-2 hours
+                        </p>
+                    </div>
+                `;
+            } else {
+                plan += `
+                    <div style="background: rgba(22, 163, 74, 0.1); border-left: 4px solid var(--success); padding: 12px; margin-top: 15px; border-radius: 4px;">
+                        <strong style="color: var(--success);">🟢 Ready for Exam</strong>
+                        <p style="margin-top: 8px; color: var(--text-secondary); font-size: 0.9em;">
+                            Your preparation is solid. Focus on revision & test technique<br/>
+                            Mock tests: 1 per week for confidence<br/>
+                            Daily: Light review of weak areas
+                        </p>
+                    </div>
+                `;
+            }
+
+            plan += '</div>';
+            document.getElementById('studyPlan').innerHTML = plan;
+        }
+    </script>
+</body>
+</html>
